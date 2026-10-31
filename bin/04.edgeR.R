@@ -202,6 +202,36 @@ order_contrast_from_cname = function(design, tmp.tb) {
   comp
 }
 
+# In this new version I will include a new output: BCV with ggplot2
+
+plot_bcv_gg = function(dge, title="BCV plot") {
+  bcv = data.frame(
+    abundance=dge$AveLogCPM,
+    tagwise=sqrt(dge$tagwise.dispersion),
+    trended=sqrt(dge$trended.dispersion),
+    exp = title
+  )
+  bcv = bcv[order(bcv$abundance), ]
+  common = sqrt(dge$common.dispersion)
+  label = data.frame(abundance=Inf, tagwise=Inf, exp=title, text=paste0("Common BCV = ", round(common, 2)))
+  
+  ggplot(bcv, aes(abundance, tagwise)) +
+    geom_point(aes(color="Gene-wise BCV"), size=0.6, alpha=0.2) +
+    geom_line(aes(y=trended, color="Trended BCV"), linewidth=1) +
+    geom_hline(aes(yintercept=common, color="Common BCV"), linewidth=0.8, linetype="dashed") +
+    geom_text(data=label, aes(abundance, tagwise, label=text), inherit.aes=FALSE, hjust=1.1, vjust=1.5, size=4) +
+    scale_color_manual(name=NULL, values=c("Gene-wise BCV"="black", "Trended BCV"="#124AFF", "Common BCV"="#D62728")) +
+    labs(x="Average log CPM", y="Biological coefficient of variation") +
+    facet_wrap(~exp) +
+    theme_test(base_size=12) +
+    theme(axis.text=element_text(size=14), axis.title=element_text(size=14),
+          legend.position="bottom", legend.text=element_text(size=12), 
+          strip.text=element_text(size=12, colour="black"), 
+          plot.margin=grid::unit(c(0.5, 0.5, 0.5, 0.5), "inches"))
+}
+
+
+
 for ( cont in names(conts)) {
   print(cont)
   contrast_id = cont
@@ -233,7 +263,26 @@ for ( cont in names(conts)) {
   round((lib.size)/1e6, 2)
   # Create DGE and filter by expression
   dge = DGEList(counts=counts, group=groups, lib.size = lib.size)
-  keep = filterByExpr(dge, min.count= 5)
+  design = model.matrix(~0+dge$samples$group)
+  colnames(design) =  levels(dge$samples$group)
+  
+  # Given the concern of including very lowly expressed regions I'll build an adaptative
+  # filter for minimum expression based on median lib size.
+  #raw_lib_size = median(dge$samples$lib.size)
+  # Choose a minimum count that corresponds approximately to 1 CPM for a library of this sequencing depth
+  #ref_cpm = 1
+  
+  # How many counts are required to reach 1CPM? 
+  # CPM=(counts/lib.size)*1e6
+  # counts=CPM*(lib.size/1e6)
+  
+  # In addition, the minimum value will be 1, so for extreme cases with very low depth
+  # we will force for at least 1 CPM
+  #adap_min_count = max(1,round(ref_cpm * raw_lib_size / 1e6))
+  #message(sprintf("Adaptive filter for TMM: median library size = %.2f M reads, min.count = %d",
+  #    raw_lib_size / 1e6,adap_min_count))
+  keep = filterByExpr(dge, min.count= 10)
+
   dge = dge[keep, , keep.lib.sizes=FALSE]
   print(table(keep))
   f.exp.counts = colSums(dge$counts)
@@ -287,6 +336,11 @@ for ( cont in names(conts)) {
   
   ##################################################################################
   dge = estimateDisp(dge, design=design, robust=TRUE)
+  bcv_tmm = plot_bcv_gg(dge, "BCV TMM normalization")
+  ggsave(paste0("BCV.", cont, "_tmm.pdf"), plot = bcv_tmm, device = "pdf", 
+         width=6, height=5, dpi=300, path = outPath_6)
+  
+  
   #plotBCV(dge)
   # As expected, we have variance in low expressed regions and low in highly expressed 
   # Let's fit glm
@@ -330,7 +384,7 @@ for ( cont in names(conts)) {
   write.table(de_tbl,outDEtbl, quote = F, sep = "\t")
  
   labs_y = function(A, B) bquote(log[2] ~ ' FC ' ~ .(A) ~ '/' ~ .(B))  
- p1 = de_tbl %>% ggplot(aes(x=Ave_CPM, y=logFC, colour = col)) +
+  p1 = de_tbl %>% ggplot(aes(x=Ave_CPM, y=logFC, colour = col)) +
     geom_point() + theme_test() +
     xlab(bquote(log[2]~' CPM')) +
     ylab(labs_y(cond_A, cond_B)) +
@@ -516,7 +570,7 @@ for ( cont in names(conts)) {
   round((lib.size)/1e6, 2)
   # Create DGE and filter by expression
   dge = DGEList(counts=counts, group=groups, lib.size = lib.size)
-  keep = filterByExpr(dge, min.count= 5)
+  keep = filterByExpr(dge, min.count= 10)
   dge = dge[keep, , keep.lib.sizes=FALSE]
   print(table(keep))
   
@@ -529,6 +583,9 @@ for ( cont in names(conts)) {
   design = model.matrix(~0+dge$samples$group)
   colnames(design) =  levels(dge$samples$group)
   dge = estimateDisp(dge, design=design, robust=TRUE)
+  bcv_norm = plot_bcv_gg(dge, "BCV Feature-based normalization")
+  ggsave(paste0("BCV.", cont, "_norm.pdf"), plot = bcv_norm, device = "pdf", 
+         width=6, height=5, dpi=300, path = outPath_6)
   
   #plotBCV(dge)
   ##################################################################################

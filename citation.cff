@@ -1,11 +1,14 @@
-cff-version: 1.2.0
-message: "If you use sRNAseq-nf, please cite this software."
-title: "sRNAseq-nf: A Nextflow pipeline for small RNA sequencing analysis"
+cff-version: 1.0.2-beta
+
+If you use sRNAseq-nf in your research, please cite:
+Martinez-Ugalde, I. (2026). sRNAseq-nf: A Nextflow pipeline for small RNA sequencing analysis (v1.0.2-beta). Zenodo. https://doi.org/10.5281/zenodo.24875303
+
+Title: "sRNAseq-nf: A Nextflow pipeline for small RNA sequencing analysis"
 authors:
   - family-names: Martinez
     given-names: Isaac
     orcid: "https://orcid.org/0000-0001-7866-3216"
-version: 1.0.0
+version: 1.0.2-beta
 date-released: 2026-12-05
 repository-code: "https://github.com/imu93/sRNAseq-nf"
 license: MIT

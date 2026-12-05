@@ -529,7 +529,8 @@ conda create --platform osx-64 -n srnanf_env -c conda-forge -c bioconda -c defau
 If you use this pipeline, please cite:
 
 - **sRNAseq-nf** 
-  Martínez-Ugalde I. sRNAseq-nf: Nextflow-based pipeline for small RNA alignment. <https://github.com/imu93/sRNAseq-nf>
+  Martínez-Ugalde, I. (2026). sRNAseq-nf: A Nextflow pipeline for small RNA sequencing analysis (v1.0.2-beta). Zenodo.
+  https://doi.org/10.5281/zenodo.24875303
 
 - **Rsubread (featureCounts)** 
   Liao Y, Smyth GK, Shi W. featureCounts: an efficient general purpose program for assigning sequence reads to genomic features. *Bioinformatics*. 2014;30(7):923–930.
